@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf8f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <title>Papershelf</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="apple-touch-icon" href="icons/icon128.png">
+  <link rel="stylesheet" href="ui/base.css">
+  <link rel="stylesheet" href="m/app.css">
+</head>
+<body>
+  <!-- The library as a phone or tablet shows it. On the Mac the extension uses library/library.html. -->
+  <header id="top">
+    <img src="icons/icon48.png" alt="" width="24" height="24">
+    <h1>Papershelf</h1>
+    <button class="icon-btn" id="sync-btn" aria-label="Sync and settings"></button>
+    <button class="icon-btn" id="add-btn" aria-label="Add a paper"></button>
+  </header>
+
+  <div id="tools">
+    <label class="search">
+      <span id="search-icon"></span>
+      <input type="search" id="search" placeholder="Search your library" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    </label>
+    <button class="icon-btn" id="filter-btn" aria-label="Folders, tags and sorting"></button>
+  </div>
+  <div id="chips" role="tablist" aria-label="Show"></div>
+  <div id="bar" hidden></div>
+
+  <main id="list" aria-label="Papers"></main>
+  <div id="welcome" hidden></div>
+
+  <div id="scrim" hidden></div>
+  <section id="sheet" role="dialog" aria-modal="true" hidden>
+    <div id="sheet-head"><span id="sheet-title"></span><button class="icon-btn" id="sheet-close" aria-label="Close"></button></div>
+    <div id="sheet-body"></div>
+  </section>
+  <input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="m/app.js"></script>
+</body>
+</html>

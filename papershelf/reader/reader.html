@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Papershelf reader</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../third_party/pdfjs/web/pdf_viewer.css">
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="article.css">
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <header id="bar">
+    <button class="icon-btn" id="back" title="Library" aria-label="Open library"></button>
+    <div class="doc">
+      <div id="title">Loading…</div>
+      <div id="byline"></div>
+    </div>
+
+    <div class="group" id="pager">
+      <input type="text" id="page" inputmode="numeric" aria-label="Page" value="1">
+      <span id="pages">/ –</span>
+    </div>
+
+    <div class="group" id="zoomer">
+      <button class="icon-btn" id="zoom-out" title="Zoom out" aria-label="Zoom out"></button>
+      <select id="zoom" aria-label="Zoom">
+        <option value="auto">Auto</option>
+        <option value="page-width">Page width</option>
+        <option value="page-fit">Whole page</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+        <option value="custom" hidden></option>
+      </select>
+      <button class="icon-btn" id="zoom-in" title="Zoom in" aria-label="Zoom in"></button>
+    </div>
+
+    <div class="group" id="pens" role="group" aria-label="Highlighter">
+      <button class="icon-btn" id="pen" title="Highlighter: highlight text as soon as you select it (H)" aria-label="Highlighter mode" aria-pressed="false"></button>
+      <span id="swatches"></span>
+    </div>
+
+    <div class="group">
+      <button class="icon-btn" id="look" title="Page color, text size and view" aria-label="Appearance" aria-haspopup="true" aria-expanded="false">Aa</button>
+      <button class="icon-btn" id="find-toggle" title="Find in paper (⌘F)" aria-label="Find in paper"></button>
+      <select id="status" aria-label="Reading status"></select>
+      <button class="icon-btn" id="star" title="Star" aria-label="Star"></button>
+      <button class="icon-btn on" id="side-toggle" title="Show or hide the side panel" aria-label="Toggle side panel"></button>
+    </div>
+  </header>
+
+  <div id="body">
+    <div id="stage">
+      <div id="viewerContainer" tabindex="0">
+        <div id="viewer" class="pdfViewer"></div>
+      </div>
+
+      <!-- The reading view: the paper as a one-column page (reader/reading.js). -->
+      <div id="reading" tabindex="0" hidden></div>
+      <button class="btn" id="jumpback" hidden>Back to where you were</button>
+
+      <div id="findbar" hidden>
+        <input type="search" id="find-input" placeholder="Find in paper" aria-label="Find in paper" autocomplete="off" spellcheck="false">
+        <span id="find-count"></span>
+        <button class="icon-btn" id="find-prev" title="Previous match" aria-label="Previous match"></button>
+        <button class="icon-btn" id="find-next" title="Next match" aria-label="Next match"></button>
+        <button class="icon-btn" id="find-close" title="Close" aria-label="Close find"></button>
+      </div>
+
+      <div id="notice" hidden></div>
+    </div>
+
+    <aside id="side">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-highlights" class="on" aria-selected="true">Highlights</button>
+        <button role="tab" id="tab-outline" aria-selected="false">Outline</button>
+        <span class="grow"></span>
+        <button class="icon-btn" id="md-copy" title="Copy highlights as Markdown" aria-label="Copy highlights as Markdown"></button>
+        <button class="icon-btn" id="md-download" title="Download highlights as Markdown" aria-label="Download highlights as Markdown"></button>
+      </div>
+      <div id="panel-highlights" class="panel"></div>
+      <div id="panel-outline" class="panel" hidden></div>
+    </aside>
+  </div>
+
+  <div id="lookpop" role="dialog" aria-label="Appearance" hidden>
+    <div class="look-row" id="look-view">
+      <div class="cap">View</div>
+      <div class="seg" role="group" aria-label="View">
+        <button data-view="read">Reading</button>
+        <button data-view="pdf">PDF</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <div class="cap">Page color</div>
+      <div class="seg themes" id="look-theme" role="group" aria-label="Page color"></div>
+    </div>
+    <div class="look-row" id="look-size">
+      <div class="cap">Text size</div>
+      <div class="seg" role="group" aria-label="Text size">
+        <button id="size-down" aria-label="Smaller text"><span style="font-size:13px">A</span> −</button>
+        <button id="size-up" aria-label="Larger text"><span style="font-size:19px">A</span> +</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="seltool" class="floaty" hidden></div>
+  <div id="hlpop" class="floaty" hidden></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="reader.js"></script>
+  <script type="module" src="ask.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Papershelf</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand"><img src="../icons/icon48.png" alt="" width="22" height="22"><span>Papershelf</span></div>
+      <div id="nav" class="scroll"></div>
+      <div id="index-status" role="status" hidden></div>
+      <div id="storage"></div>
+      <button id="sync" type="button" title="Sync with your phone"></button>
+    </aside>
+
+    <main id="main">
+      <header id="toolbar">
+        <label class="search">
+          <span id="search-icon"></span>
+          <input type="search" id="search" placeholder="Search titles, authors, tags and full text" autocomplete="off" spellcheck="false">
+        </label>
+        <select id="sort" title="Sort order" aria-label="Sort order">
+          <option value="added">Newest first</option>
+          <option value="title">Title A–Z</option>
+          <option value="year">Year</option>
+          <option value="author">First author</option>
+        </select>
+        <button class="btn" id="import"><span id="import-icon"></span>Add PDFs</button>
+        <button class="icon-btn" id="more" title="More actions" aria-label="More actions"></button>
+        <input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
+        <input type="file" id="attach-input" accept="application/pdf,.pdf" hidden>
+      </header>
+      <div id="banner"></div>
+      <div id="heading"></div>
+      <div id="list" class="scroll" tabindex="0" role="listbox" aria-label="Papers" aria-multiselectable="true"></div>
+    </main>
+
+    <aside id="details" hidden></aside>
+  </div>
+
+  <dialog id="sync-dialog" aria-label="Sync with your phone">
+    <div id="sync-body" class="dialog-body"></div>
+  </dialog>
+
+  <div id="dropzone" hidden><div>Drop PDFs to add them to your library</div></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="library.js"></script>
+</body>
+</html>

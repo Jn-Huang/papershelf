@@ -1,0 +1,378 @@
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; }
+
+/* --- toolbar ------------------------------------------------------------------- */
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  flex: none;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.doc { flex: 1; min-width: 0; line-height: 1.25; }
+#title { font: 600 14px/1.25 var(--font-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#byline { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.group { display: flex; align-items: center; gap: 2px; flex: none; }
+.group + .group { padding-left: 10px; border-left: 1px solid var(--border); }
+#bar select { height: 28px; padding: 0 4px; }
+#page { width: 44px; height: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+#pages { color: var(--muted); margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+#swatches { display: inline-flex; gap: 3px; margin-left: 4px; }
+.swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch.on { box-shadow: 0 0 0 2px var(--text); }
+.swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#star.on { color: var(--star); background: none; }
+
+/* --- layout -------------------------------------------------------------------- */
+
+#body { flex: 1; min-height: 0; display: flex; }
+#stage { flex: 1; min-width: 0; position: relative; background: var(--sunken); }
+#viewerContainer { position: absolute; inset: 0; overflow: auto; outline: none; }
+
+.pdfViewer { padding: 10px 0 40px; }
+.pdfViewer .page { box-shadow: 0 1px 3px rgb(0 0 0 / 14%), 0 6px 18px rgb(0 0 0 / 8%); background-color: #fff; }
+
+/* Highlights sit between the page canvas and pdf.js's transparent text layer. */
+.ps-highlights { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }
+.ps-highlights div { position: absolute; background: var(--c); border-radius: 2px; opacity: .62; }
+.ps-highlights div.flash { animation: flash 1.4s ease-out; }
+@keyframes flash {
+  0%, 30% { opacity: 1; box-shadow: 0 0 0 3px var(--c); }
+  100% { opacity: .62; box-shadow: 0 0 0 0 transparent; }
+}
+body.pen .textLayer { cursor: text; }
+
+/* --- page color (lib/theme.js) --------------------------------------------------- */
+
+/* Sepia: the page is drawn on white, so multiplying it onto a sepia sheet tints the paper
+   and leaves ink and figures as they are. pdf.js makes the sheet transparent once the
+   page is drawn, hence !important. */
+:root[data-theme="sepia"] .pdfViewer .page { background-color: var(--paper-bg) !important; }
+:root[data-theme="sepia"] .pdfViewer .page .canvasWrapper { mix-blend-mode: multiply; }
+
+/* Dark: the whole sheet is inverted (white paper becomes near-black, ink becomes light)
+   and hues are turned back so colors in figures stay recognizable. Highlights are part
+   of the sheet, so they come out as a darker band of their color behind light text. */
+:root[data-theme="dark"] .pdfViewer .page {
+  background-color: #fff !important;
+  box-shadow: none;
+  filter: invert(.9) hue-rotate(180deg);
+}
+:root[data-theme="dark"] .ps-highlights div { opacity: .9; }
+
+/* --- reading view (reader/reading.js; the article itself is styled in article.css) --- */
+
+#reading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+#reading[hidden] { display: none; }
+/* The PDF keeps its layout underneath, so switching back is instant. */
+body.view-read #viewerContainer { visibility: hidden; pointer-events: none; }
+body.view-read #pager, body.view-read #zoomer { display: none; }
+body.view-read.no-find #find-toggle { display: none; }
+
+.ps-article mark.ps-hl {
+  background: color-mix(in srgb, var(--c) 58%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:root[data-theme="dark"] .ps-article mark.ps-hl { background: color-mix(in srgb, var(--c) 40%, transparent); }
+.ps-article mark.ps-hl.flash { animation: mark-flash 1.6s ease-out; }
+@keyframes mark-flash {
+  0%, 35% { box-shadow: 0 0 0 3px var(--c); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+/* The target of a tapped reference or section link. */
+.ps-article .flash:not(mark) { animation: target-flash 1.8s ease-out; }
+@keyframes target-flash {
+  0%, 40% { background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+::highlight(ps-find) { background-color: #ffe27a; color: #1f1d1a; }
+::highlight(ps-find-cur) { background-color: #ff9a3c; color: #1f1d1a; }
+
+#jumpback {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: translateX(-50%);
+  z-index: 15;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+#jumpback[hidden] { display: none; }
+
+/* --- appearance menu ------------------------------------------------------------------ */
+
+#look { font: 600 15px/1 var(--font-serif); letter-spacing: -.3px; }
+#lookpop {
+  position: fixed;
+  z-index: 45;
+  width: 292px;
+  max-width: calc(100vw - 16px);
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+#lookpop[hidden], .look-row[hidden], #lookshade[hidden] { display: none; }
+#lookshade { position: fixed; inset: 0; z-index: 44; }
+#bar { position: relative; z-index: 46; } /* the toolbar stays usable above the shade */
+.look-row { display: grid; gap: 6px; }
+.look-row .cap { color: var(--faint); font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button {
+  flex: 1;
+  height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button:first-child { border-left: 0; }
+.seg button:hover { background: var(--hover); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.seg button:disabled { opacity: .45; cursor: default; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Each page color shows itself. */
+.seg.themes button { background: var(--swatch-bg); color: var(--swatch-text); }
+.seg.themes button.on { box-shadow: inset 0 0 0 2px var(--accent); }
+
+#side {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+#side[hidden] { display: none; }
+
+.tabs { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.tabs .grow { flex: 1; }
+.tabs [role="tab"] { border: 0; background: none; padding: 5px 9px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.tabs [role="tab"]:hover { background: var(--hover); }
+.tabs [role="tab"].on { color: var(--accent); background: var(--accent-soft); }
+
+.panel { flex: 1; overflow-y: auto; padding: 8px 10px 20px; }
+.panel[hidden] { display: none; }
+.panel .hint { margin: 18px 8px; color: var(--muted); text-align: center; }
+.page-label { margin: 12px 4px 4px; color: var(--faint); font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+
+.hl {
+  position: relative;
+  padding: 6px 28px 6px 10px;
+  margin-top: 5px;
+  border-left: 3px solid var(--c);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  cursor: pointer;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.hl:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
+.hl .txt { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.hl .del { position: absolute; top: 3px; right: 2px; width: 24px; height: 24px; opacity: 0; }
+.hl:hover .del, .hl .del:focus-visible { opacity: 1; }
+
+.outline-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-item:hover { background: var(--hover); }
+
+/* --- floating controls --------------------------------------------------------------- */
+
+.floaty {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.floaty[hidden] { display: none; }
+.floaty .sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+
+#findbar {
+  position: absolute;
+  top: 8px;
+  right: 22px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+#findbar[hidden] { display: none; }
+#find-input { width: 210px; height: 28px; }
+#find-count { min-width: 58px; text-align: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#find-count.none { color: var(--danger); }
+
+#notice {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: var(--sunken);
+}
+#notice[hidden] { display: none; }
+#notice .card {
+  max-width: 400px;
+  padding: 24px 26px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+#notice h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--font-serif); }
+#notice p { margin: 0 0 14px; color: var(--muted); }
+#notice .spinner { margin: 0 auto 10px; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+}
+#toast[hidden] { display: none; }
+
+/* --- touch screens and phones -------------------------------------------------------------- */
+
+/* The viewer handles two-finger pinch itself and re-renders the page sharp; the browser's
+   own zoom would only magnify pixels. */
+#viewerContainer { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+/* In the reading view a pinch changes the text size instead (reader.js). */
+#reading { touch-action: pan-x pan-y; }
+
+/* A figure tapped in the reading view, shown large; tap again to magnify and drag around. */
+#figbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  background: var(--paper-bg);
+  -webkit-overflow-scrolling: touch;
+}
+#figbox img { display: block; width: 100%; height: auto; background: #fff; cursor: zoom-in; }
+#figbox.big { display: block; }
+#figbox.big img { width: 260%; max-width: none; cursor: zoom-out; }
+#figbox .icon-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.floaty.docked {
+  left: 50% !important;
+  top: auto !important;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  transform: translateX(-50%);
+  gap: 12px;
+  padding: 10px 16px;
+}
+body.touch .floaty .swatch { width: 32px; height: 32px; }
+body.touch .floaty .icon-btn { width: 40px; height: 40px; }
+body.touch .floaty { gap: 10px; padding: 9px 14px; }
+body.touch .hl .del { opacity: 1; }
+body.touch #pen { display: none; } /* a finger selects first and then picks the color */
+body.touch input, body.touch select { font-size: 16px; } /* smaller text makes iOS zoom the page on focus */
+
+@media (max-width: 760px) and (pointer: coarse) {
+  /* No scrollbar gutter: the page gets the whole width, and fingers scroll anyway. */
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  #viewerContainer { scrollbar-width: none; }
+  #bar { gap: 2px; height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 4px 0; }
+  #bar .icon-btn { width: 42px; height: 42px; }
+  #byline, #pens, #zoomer, #status, #star { display: none; }
+  #title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13.5px; }
+  .group + .group { padding-left: 0; border-left: 0; }
+  #page { width: 40px; height: 34px; padding: 0 2px; border-color: transparent; background: none; }
+  #pages { margin: 0 4px; font-size: 13px; }
+  .pdfViewer { padding: 0 0 96px; }
+  #side { position: absolute; inset: 0; width: auto; z-index: 35; border-left: 0; }
+  #body { position: relative; }
+  .panel { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); font-size: 15px; }
+  .hl { font-size: 14.5px; padding: 9px 40px 9px 12px; }
+  .hl .del { width: 36px; height: 36px; top: 2px; }
+  .outline-item { padding: 10px 8px; }
+  .tabs [role="tab"] { padding: 9px 12px; }
+  #findbar { left: 8px; right: 8px; top: 8px; }
+  #find-input { flex: 1; width: auto; min-width: 0; height: 36px; }
+  #reading { scrollbar-width: none; }
+  #lookpop { left: 8px !important; right: 8px; width: auto; max-width: none; }
+  .seg button { height: 44px; font-size: 15px; }
+  #notice .card { margin: 0 20px; }
+  #toast { bottom: calc(env(safe-area-inset-bottom) + 84px); max-width: calc(100vw - 32px); }
+}

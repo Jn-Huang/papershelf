@@ -1,0 +1,475 @@
+/* The reading view: arXiv's HTML version of a paper, cleaned by lib/arxivhtml.js, as one
+   phone-first column. Everything is under .ps-article and sized in em, so the reader's
+   A−/A+ control (--article-size) scales the whole article. Colours come only from the
+   six --paper-* variables the app sets per theme.
+
+   The classes are LaTeXML's (ltx_*). The ps-* ones are added by arxivhtml.js:
+   ps-scroll     a box around a table or display equation that scrolls sideways by itself
+   ps-hr         a long thin \rule, shown as a hairline
+   ps-cell-wide  a panel of a multi-panel figure that holds a table or a listing
+   ps-cell-long  a table cell holding a sentence or more
+   ps-box        a framed box of text that the paper drew as a picture
+   ps-note-*     footnotes without a mark to tap, or without any text */
+
+.ps-article {
+  --ax-bg: var(--paper-bg, #ffffff);
+  --ax-text: var(--paper-text, #1f1d1a);
+  --ax-muted: var(--paper-muted, #6b665e);
+  --ax-rule: var(--paper-rule, #e2ddd5);
+  --ax-link: var(--paper-link, #9a4521);
+  --ax-code: var(--paper-code-bg, #f4f1ec);
+  --ax-strong-rule: var(--ax-muted);
+  --ax-serif: var(--font-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif);
+  --ax-sans: var(--font-ui, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --ax-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  box-sizing: content-box;
+  max-width: 40em; /* 720px at the default size */
+  margin: 0 auto;
+  padding: 1.5em max(1.1em, env(safe-area-inset-right, 0px)) calc(5em + env(safe-area-inset-bottom, 0px)) max(1.1em, env(safe-area-inset-left, 0px));
+  font-family: var(--ax-serif);
+  font-size: var(--article-size, 18px);
+  line-height: 1.6;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--ax-text);
+  color-scheme: light;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-kerning: normal;
+  /* Last resort: whatever is still too wide is cut off instead of making the page scroll sideways. */
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .ps-article { --ax-strong-rule: color-mix(in srgb, var(--ax-muted) 70%, var(--ax-rule)); }
+}
+:root[data-theme="dark"] .ps-article { color-scheme: dark; }
+
+.ps-article:focus { outline: 0; } /* it takes focus only so that a tap closes an open footnote */
+.ps-article *, .ps-article *::before, .ps-article *::after { box-sizing: border-box; }
+.ps-article [id] { scroll-margin-top: 4em; }
+.ps-article ::selection { background: color-mix(in srgb, var(--ax-link) 28%, transparent); }
+
+/* --- links ------------------------------------------------------------------------ */
+
+.ps-article a { color: inherit; text-decoration: none; }
+.ps-article a[href] { color: var(--ax-link); }
+.ps-article a[href]:not([href^="#"]) { overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: .16em; }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .ps-article a[href]:not([href^="#"]) { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+}
+@media (hover: hover) {
+  .ps-article a[href]:hover { text-decoration: underline; text-decoration-color: currentColor; }
+}
+.ps-article a:focus-visible, .ps-article .ps-scroll:focus-visible { outline: 2px solid var(--ax-link); outline-offset: 2px; border-radius: 2px; }
+
+/* --- title, authors, abstract --------------------------------------------------------- */
+
+.ps-article .ltx_title { margin: 0; font: inherit; font-weight: 700; line-height: 1.25; text-wrap: balance; overflow-x: auto; overflow-y: hidden; }
+.ps-article .ltx_title_document { margin: .1em 0 .65em; font-size: 1.55em; line-height: 1.2; letter-spacing: -.008em; }
+.ps-article .ltx_title_document .ltx_break { display: none; }
+/* Notes attached to the title (\thanks on the title): small print under it. */
+.ps-article .ltx_pubnotes { display: block; margin-top: .7em; font-size: .56em; font-weight: 400; line-height: 1.45; letter-spacing: normal; color: var(--ax-muted); }
+.ps-article .ltx_pubnote { display: block; }
+.ps-article .ltx_pubnotes .ltx_font_bold { font-weight: inherit; }
+.ps-article .ltx_subtitle { margin: -.3em 0 .8em; font-size: 1.1em; font-weight: 400; color: var(--ax-muted); }
+
+/* Authors in columns as wide as a name and an affiliation; one author takes the whole width. */
+.ps-article .ltx_authors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); gap: .7em 1.2em; margin: 0 0 1.5em; font-size: .9em; line-height: 1.4; }
+.ps-article .ltx_creator { display: block; min-width: 0; overflow-wrap: anywhere; }
+.ps-article .ltx_personname { font-weight: 600; }
+.ps-article .ltx_personname .ltx_break + .ltx_break { display: none; }
+.ps-article .ltx_author_notes { display: block; font-size: .9em; font-weight: 400; color: var(--ax-muted); }
+.ps-article .ltx_author_notes_content, .ps-article .ltx_contact { display: block; }
+.ps-article .ltx_author_before { display: none; }
+.ps-article .ltx_dates, .ps-article .ltx_date { margin: 0 0 1.2em; font-size: .9em; color: var(--ax-muted); }
+
+.ps-article .ltx_abstract { margin: 1.6em 0 1.8em; }
+.ps-article .ltx_title_abstract,
+.ps-article .ltx_title_keywords, .ps-article .ltx_title_classification,
+.ps-article .ltx_title_contents {
+  margin: 0 0 .55em;
+  font-family: var(--ax-sans);
+  font-size: .72em;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ax-muted);
+}
+.ps-article .ltx_keywords, .ps-article .ltx_classification { margin: 0 0 1.6em; font-size: .92em; }
+.ps-article .ltx_acknowledgements { margin: 1.6em 0; }
+
+/* A table of contents printed by the paper itself. */
+.ps-article .ltx_TOC { margin: 1.6em 0; font-size: .9em; line-height: 1.4; }
+.ps-article .ltx_toclist { margin: 0; padding: 0; list-style: none; }
+.ps-article .ltx_toclist .ltx_toclist { padding-left: 1.2em; }
+.ps-article .ltx_tocentry { margin: .3em 0; }
+.ps-article .ltx_tocentry .ltx_tag { color: var(--ax-muted); }
+
+/* --- headings ----------------------------------------------------------------------- */
+
+.ps-article .ltx_title_part, .ps-article .ltx_title_chapter { margin: 2.2em 0 .7em; font-size: 1.4em; }
+.ps-article .ltx_title_section, .ps-article .ltx_title_appendix, .ps-article .ltx_title_bibliography,
+.ps-article .ltx_title_acknowledgements, .ps-article .ltx_title_index, .ps-article .ltx_title_glossary { margin: 2em 0 .6em; font-size: 1.28em; }
+.ps-article .ltx_title_subsection { margin: 1.7em 0 .5em; font-size: 1.1em; }
+.ps-article .ltx_title_subsubsection { margin: 1.4em 0 .4em; font-size: 1em; }
+.ps-article .ltx_title_paragraph, .ps-article .ltx_title_subparagraph { margin: 1.2em 0 .3em; font-size: 1em; }
+.ps-article .ltx_title > .ltx_tag { color: var(--ax-muted); font-weight: 600; }
+.ps-article .ltx_title .ltx_font_bold { font-weight: inherit; }
+
+/* --- running text ------------------------------------------------------------------- */
+
+.ps-article .ltx_para { margin: 0 0 .95em; }
+/* Each paragraph scrolls by itself if a formula in it is too long for the line. */
+.ps-article .ltx_p { display: block; margin: 0; overflow-x: auto; overflow-y: hidden; }
+.ps-article .ltx_p + .ltx_p { margin-top: .95em; }
+.ps-article .ltx_para:last-child, .ps-article .ltx_p:last-child { margin-bottom: 0; }
+.ps-article .ltx_section > .ltx_para:last-child, .ps-article .ltx_subsection > .ltx_para:last-child,
+.ps-article .ltx_document > .ltx_para:last-child, .ps-article > .ltx_para:last-child { margin-bottom: .95em; }
+
+.ps-article .ltx_block, .ps-article .ltx_logical-block, .ps-article .ltx_sectional-block { display: block; }
+.ps-article .ltx_inline-block, .ps-article .ltx_inline-para, .ps-article .ltx_inline-logical-block,
+.ps-article .ltx_parbox, .ps-article .ltx_minipage { display: inline-block; max-width: 100%; text-indent: 0; }
+.ps-article .ltx_minipage { vertical-align: top; }
+.ps-article .ltx_inline-block > .ltx_p + .ltx_p, .ps-article .ltx_td .ltx_p + .ltx_p, .ps-article .ltx_th .ltx_p + .ltx_p { margin-top: 0; }
+.ps-article [style*="width"] { max-width: 100%; }
+
+.ps-article .ltx_quote, .ps-article blockquote { margin: 1em 0; padding: 0 0 0 1em; border-left: 2px solid var(--ax-rule); color: var(--ax-muted); }
+.ps-article .ltx_break { line-height: inherit; }
+.ps-article .ltx_pagination { display: none; }
+.ps-article hr { height: 0; margin: 1.6em 0; border: 0; border-top: 1px solid var(--ax-rule); }
+.ps-article sup, .ps-article sub { font-size: .72em; line-height: 0; }
+
+/* Fonts */
+.ps-article .ltx_font_bold { font-weight: 700; }
+.ps-article .ltx_font_medium { font-weight: 400; }
+.ps-article .ltx_font_italic, .ps-article .ltx_emph { font-style: italic; }
+.ps-article .ltx_font_slanted { font-style: oblique; }
+.ps-article .ltx_font_upright { font-style: normal; font-variant: normal; }
+.ps-article .ltx_font_smallcaps { font-variant: small-caps; font-style: normal; }
+.ps-article .ltx_font_serif { font-family: var(--ax-serif); }
+.ps-article .ltx_font_sansserif { font-family: var(--ax-sans); }
+.ps-article .ltx_font_typewriter, .ps-article code, .ps-article pre, .ps-article kbd, .ps-article samp, .ps-article tt {
+  font-family: var(--ax-mono);
+  font-size: .86em;
+  font-variant-ligatures: none;
+}
+.ps-article .ltx_font_typewriter .ltx_font_typewriter, .ps-article pre .ltx_font_typewriter, .ps-article pre code,
+.ps-article .ltx_listing .ltx_font_typewriter, .ps-article .ltx_tabular .ltx_font_typewriter, .ps-article .ltx_caption .ltx_font_typewriter { font-size: 1em; }
+.ps-article .ltx_font_typewriter.ltx_font_serif, .ps-article .ltx_font_typewriter .ltx_font_serif { font-size: 1em; }
+.ps-article .ltx_framed_underline, .ps-article .ltx_ulem_uline, .ps-article .ltx_underline { text-decoration: underline; text-underline-offset: .16em; border: 0; padding: 0; }
+.ps-article .ltx_ulem_sout, .ps-article .ltx_strike { text-decoration: line-through; }
+.ps-article .ltx_overline { text-decoration: overline; }
+.ps-article .ltx_nowrap { white-space: nowrap; }
+
+/* Alignment */
+.ps-article .ltx_align_left { text-align: left; }
+.ps-article .ltx_align_right { text-align: right; }
+.ps-article .ltx_align_center, .ps-article .ltx_centering { text-align: center; }
+.ps-article .ltx_align_justify { text-align: left; }
+.ps-article .ltx_align_top { vertical-align: top; }
+.ps-article .ltx_align_middle { vertical-align: middle; }
+.ps-article .ltx_align_bottom { vertical-align: bottom; }
+.ps-article .ltx_align_baseline { vertical-align: baseline; }
+.ps-article .ltx_align_floatleft, .ps-article .ltx_align_floatright { float: none; }
+
+/* Colours the paper asks for (arxivhtml.js turns them into these two variables). */
+.ps-article [style*="--ps-fg:"] { color: var(--ps-fg); }
+.ps-article [style*="--ps-bg:"] { background-color: var(--ps-bg); }
+.ps-article .ltx_rule { display: inline-block; vertical-align: middle; max-width: 100%; background-color: currentColor; }
+.ps-article .ltx_rule[style*="--ps-bg:"] { background-color: var(--ps-bg); }
+/* A long thin rule is a divider: a hairline, and only one where the paper stacked several. */
+.ps-article .ltx_rule.ps-hr { display: block; width: 100%; height: 0; margin: .9em 0; border-top: 1px solid var(--ax-rule); background: none; }
+.ps-article .ps-hr + .ps-hr { display: none; }
+.ps-article .ltx_framed { border: 0 solid var(--ax-rule); }
+.ps-article .ltx_framed_rectangle { border-width: 1px; padding: .2em .45em; }
+.ps-article .ltx_framed_top, .ps-article .ltx_framed_topbottom { border-top-width: 1px; }
+.ps-article .ltx_framed_bottom, .ps-article .ltx_framed_topbottom { border-bottom-width: 1px; }
+.ps-article .ltx_framed_left, .ps-article .ltx_framed_leftright { border-left-width: 1px; }
+.ps-article .ltx_framed_right, .ps-article .ltx_framed_leftright { border-right-width: 1px; }
+
+/* What LaTeXML could not convert. */
+.ps-article .ltx_ERROR { font-family: var(--ax-mono); font-size: .68em; font-weight: 400; font-style: normal; color: var(--ax-muted); opacity: .7; }
+
+/* --- lists -------------------------------------------------------------------------- */
+
+.ps-article .ltx_itemize, .ps-article .ltx_enumerate, .ps-article .ltx_description, .ps-article ul, .ps-article ol {
+  display: block;
+  margin: .5em 0 1em;
+  padding: 0 0 0 1.7em;
+}
+.ps-article .ltx_item { margin: .35em 0; }
+.ps-article li.ltx_item > .ltx_tag {
+  float: left;
+  min-width: 1.4em;
+  margin: 0 .3em 0 -1.7em;
+  text-align: right;
+  white-space: nowrap;
+}
+.ps-article .ltx_item > .ltx_para { margin-bottom: .45em; }
+.ps-article .ltx_item > .ltx_para:last-child { margin-bottom: 0; }
+.ps-article .ltx_item .ltx_itemize, .ps-article .ltx_item .ltx_enumerate { margin: .3em 0 .4em; }
+.ps-article .ltx_description { padding-left: 0; }
+.ps-article dt.ltx_item { margin: .7em 0 .1em; font-weight: 700; }
+.ps-article dd.ltx_item { margin: 0 0 0 1.3em; }
+
+/* --- theorems and proofs -------------------------------------------------------------- */
+
+.ps-article .ltx_theorem, .ps-article .ltx_proof { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; }
+.ps-article .ltx_theorem { padding-left: .9em; border-left: 2px solid var(--ax-rule); }
+.ps-article .ltx_title_theorem, .ps-article .ltx_title_proof { display: inline; margin: 0 .35em 0 0; font-size: 1em; overflow: visible; }
+.ps-article .ltx_title_theorem .ltx_tag { color: inherit; font-weight: inherit; }
+.ps-article .ltx_title_proof { font-weight: 600; }
+.ps-article .ltx_runin { display: inline; }
+.ps-article .ltx_runin + .ltx_para, .ps-article .ltx_runin + .ltx_para > .ltx_p:first-child { display: inline; }
+.ps-article .ltx_runin + .ltx_para + .ltx_para { margin-top: .95em; }
+
+/* --- figures ------------------------------------------------------------------------ */
+
+/* (A figure the paper floats beside the text at 27% of the line gets the whole column here.) */
+.ps-article figure { width: auto !important; max-width: 100%; margin: 1.7em 0; padding: 0; text-align: center; }
+.ps-article figure figure, .ps-article .ltx_flex_cell > figure { margin: 0; }
+/* (The font and colour are for the words shown in place of a figure that failed to load.) */
+.ps-article img { max-width: 100%; height: auto; border: 0; vertical-align: middle; font: italic .72em/1.3 var(--ax-sans); color: var(--ax-muted); }
+.ps-article figure > img, .ps-article .ltx_flex_cell > img, .ps-article .ltx_minipage > img, .ps-article img.ltx_centering { display: block; margin-left: auto; margin-right: auto; }
+.ps-article .ltx_p > img, .ps-article .ltx_text > img, .ps-article .ltx_td img, .ps-article .ltx_th img { display: inline-block; }
+
+.ps-article .ltx_caption {
+  width: fit-content; /* a short caption sits centred, a long one reads as a left-aligned block */
+  max-width: 100%;
+  margin: .75em auto;
+  font-size: .86em;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--ax-muted);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ps-article .ltx_caption > .ltx_tag { color: var(--ax-text); font-weight: 700; }
+.ps-article .ltx_caption > .ltx_tag .ltx_font_bold { font-weight: inherit; }
+
+/* Several panels side by side: LaTeXML says how many per row; on a phone two at most. */
+.ps-article .ltx_flex_figure { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .7em .5em; align-items: start; justify-items: center; }
+.ps-article .ltx_flex_cell { grid-column: span 12; min-width: 0; max-width: 100%; }
+.ps-article .ltx_flex_size_2 { grid-column: span 6; }
+.ps-article .ltx_flex_size_3 { grid-column: span 4; }
+.ps-article .ltx_flex_size_4, .ps-article .ltx_flex_size_many { grid-column: span 3; }
+.ps-article .ltx_flex_break { grid-column: 1 / -1; height: 0; margin: -.35em 0; }
+.ps-article .ltx_flex_cell > .ltx_minipage, .ps-article .ltx_flex_cell > .ltx_inline-block, .ps-article .ltx_flex_cell > .ltx_figure,
+.ps-article .ltx_flex_cell > .ltx_float, .ps-article .ltx_flex_cell > .ps-scroll { width: 100% !important; }
+@media (max-width: 600px) {
+  .ps-article .ltx_flex_size_3, .ps-article .ltx_flex_size_4, .ps-article .ltx_flex_size_many { grid-column: span 6; }
+  /* Tables and listings side by side are unreadable at this width: one below the other. */
+  .ps-article .ltx_flex_cell.ps-cell-wide { grid-column: span 12; }
+}
+
+/* Pictures drawn in the paper (TikZ, pgfplots) are inline SVG with HTML labels. */
+.ps-article svg { max-width: 100%; height: auto; overflow: visible; vertical-align: middle; }
+.ps-article figure > svg, .ps-article svg.ltx_centering { display: block; margin-left: auto; margin-right: auto; }
+.ps-article svg foreignObject { overflow: visible; }
+.ps-article svg .ltx_foreignobject_container { display: flex; align-items: flex-end; width: var(--ltx-fo-width, 100%); height: 100%; }
+.ps-article svg .ltx_foreignobject_content { display: block; line-height: 1; white-space: nowrap; text-align: left; }
+.ps-article svg .ltx_foreignobject_content .ltx_minipage, .ps-article svg .ltx_foreignobject_content .ltx_parbox,
+.ps-article svg .ltx_foreignobject_content [style*="width"] { white-space: normal; line-height: 1.2; }
+.ps-article svg .ltx_p { overflow: visible; }
+
+/* A framed box of text that the paper drew as a picture (see arxivhtml.js). */
+.ps-article .ps-box { margin: 1.1em 0; padding: .75em .95em; border: 1px solid var(--ax-rule); border-radius: .5em; background: var(--ax-code); font-size: .9em; line-height: 1.5; text-align: left; overflow-x: auto; overflow-y: hidden; }
+.ps-article .ps-box-part + .ps-box-part { margin-top: .65em; padding-top: .65em; border-top: 1px solid var(--ax-rule); }
+.ps-article .ps-box .ltx_minipage, .ps-article .ps-box .ltx_inline-block, .ps-article .ps-box .ltx_parbox { display: block; width: auto !important; }
+.ps-article .ps-box .ps-scroll { background: none; }
+
+/* --- boxes that scroll sideways ------------------------------------------------------- */
+
+.ps-article .ps-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  /* A soft shadow at an edge where more is hidden. */
+  .ps-article .ps-scroll {
+    background:
+      linear-gradient(to right, var(--ax-bg) 35%, transparent) -1px 0 / 2em 100% no-repeat local,
+      linear-gradient(to left, var(--ax-bg) 35%, transparent) calc(100% + 1px) 0 / 2em 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ax-text) 22%, transparent), transparent) left center / .65em 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ax-text) 22%, transparent), transparent) right center / .65em 100% no-repeat scroll;
+  }
+}
+
+/* --- tables ------------------------------------------------------------------------- */
+
+.ps-article .ps-table { margin: 1em 0; }
+.ps-article figure > .ps-table, .ps-article .ltx_flex_cell > .ps-table { margin: .7em 0; }
+.ps-article .ltx_tabular {
+  display: table;
+  width: auto;
+  margin: 0 auto;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-family: var(--ax-sans);
+  font-size: .8em;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: left;
+}
+.ps-article span.ltx_tabular { display: inline-table; vertical-align: middle; }
+.ps-article .ltx_tabular .ltx_tabular { margin: 0; font-size: 1em; }
+.ps-article .ltx_thead { display: table-header-group; }
+.ps-article .ltx_tbody { display: table-row-group; }
+.ps-article .ltx_tfoot { display: table-footer-group; }
+.ps-article .ltx_tr { display: table-row; }
+.ps-article .ltx_td, .ps-article .ltx_th { display: table-cell; padding: .3em .6em; white-space: nowrap; }
+.ps-article .ltx_th { font-weight: 600; }
+.ps-article .ltx_tabular .ltx_nopad_l { padding-left: 0; }
+.ps-article .ltx_tabular .ltx_nopad_r { padding-right: 0; }
+.ps-article .ltx_td.ltx_align_justify, .ps-article .ltx_th.ltx_align_justify, .ps-article .ltx_td .ltx_parbox, .ps-article .ltx_th .ltx_parbox { white-space: normal; }
+.ps-article .ltx_td.ltx_align_justify, .ps-article .ltx_th.ltx_align_justify { min-width: 9em; }
+.ps-article .ltx_td.ps-cell-long, .ps-article .ltx_th.ps-cell-long { min-width: 18em; white-space: normal; }
+/* A box of fixed width inside a cell (a p{…} column): its text wraps inside that width. */
+.ps-article .ltx_td [style*="width"], .ps-article .ltx_th [style*="width"] { white-space: normal; }
+.ps-article .ltx_td .ltx_p, .ps-article .ltx_th .ltx_p { overflow: visible; }
+.ps-article .ltx_td .ltx_inline-block, .ps-article .ltx_th .ltx_inline-block { vertical-align: middle; }
+
+.ps-article .ltx_border_t { border-top: 1px solid var(--ax-strong-rule); }
+.ps-article .ltx_border_b { border-bottom: 1px solid var(--ax-strong-rule); }
+.ps-article .ltx_border_l { border-left: 1px solid var(--ax-rule); }
+.ps-article .ltx_border_r { border-right: 1px solid var(--ax-rule); }
+.ps-article .ltx_border_tt { border-top: 2px solid var(--ax-muted); }
+.ps-article .ltx_border_bb { border-bottom: 2px solid var(--ax-muted); }
+.ps-article .ltx_border_ll { border-left: 3px double var(--ax-rule); }
+.ps-article .ltx_border_rr { border-right: 3px double var(--ax-rule); }
+.ps-article .ltx_border_T { border-top: 1px solid var(--ax-rule); }
+.ps-article .ltx_border_B { border-bottom: 1px solid var(--ax-rule); }
+.ps-article .ltx_border_L { border-left: 1px solid var(--ax-rule); }
+.ps-article .ltx_border_R { border-right: 1px solid var(--ax-rule); }
+
+/* --- mathematics -------------------------------------------------------------------- */
+
+.ps-article math { font-size: 1em; line-height: normal; white-space: nowrap; }
+.ps-article .ps-eqn { margin: .9em 0; }
+.ps-article .ltx_eqn_table { display: table; width: 100%; margin: 0; border-collapse: collapse; border-spacing: 0; }
+.ps-article .ltx_eqn_row { display: table-row; }
+.ps-article .ltx_eqn_cell { display: table-cell; width: auto; padding: .25em .12em; white-space: nowrap; }
+.ps-article .ltx_eqn_center_padleft, .ps-article .ltx_eqn_center_padright { width: 50%; padding: 0; }
+.ps-article .ltx_eqn_left_padleft, .ps-article .ltx_eqn_right_padright { width: 1.5em; padding: 0; }
+.ps-article .ltx_eqn_left_padright, .ps-article .ltx_eqn_right_padleft { width: 100%; padding: 0; }
+.ps-article .ltx_eqn_eqno { width: 1%; padding-left: 1em; text-align: right; vertical-align: middle; color: var(--ax-muted); }
+.ps-article .ltx_eqn_eqno .ltx_tag { font-size: .9em; }
+.ps-article .ltx_eqn_cell math[display="block"] { margin: 0; }
+.ps-article .ltx_equation.ltx_eqn_div, .ps-article div.ltx_equation { overflow-x: auto; overflow-y: hidden; margin: .9em 0; text-align: center; }
+
+/* --- code and algorithms -------------------------------------------------------------- */
+
+.ps-article .ltx_listing, .ps-article pre {
+  display: block;
+  margin: 1em 0;
+  padding: .7em .9em;
+  border: 0;
+  border-radius: .35em;
+  background: var(--ax-code);
+  font-size: .84em;
+  line-height: 1.5;
+  text-align: left;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  tab-size: 4;
+}
+.ps-article pre { font-size: .8em; white-space: pre; }
+.ps-article .ltx_listing .ltx_listing, .ps-article pre pre { margin: 0; padding: 0; font-size: 1em; }
+.ps-article .ltx_listingline { min-height: 1.5em; white-space: nowrap; }
+.ps-article .ltx_lstlisting .ltx_listingline, .ps-article .ltx_lst_space { white-space: pre; }
+.ps-article .ltx_tag_listingline { display: inline-block; min-width: 1.7em; margin-right: .7em; text-align: right; color: var(--ax-muted); -webkit-user-select: none; user-select: none; }
+.ps-article .ltx_listing .ps-eqn { margin: .3em 0; }
+.ps-article .ltx_listing .ps-scroll, .ps-article .ltx_note_outer .ps-scroll, .ps-article [style*="--ps-bg:"] .ps-scroll { background: none; } /* not on the page colour there */
+.ps-article span.ltx_verbatim, .ps-article code.ltx_verbatim { white-space: pre-wrap; }
+.ps-article .ltx_float { text-align: left; }
+.ps-article .ltx_float > .ltx_caption { margin-left: 0; }
+
+/* --- footnotes ---------------------------------------------------------------------- */
+
+/* A note is its mark until it is tapped (it takes focus); then its text opens right
+   there, in the line of the column, and closes when something else is tapped. */
+.ps-article .ltx_note { outline: 0; }
+.ps-article .ltx_note > .ltx_note_mark { padding: 0 .12em; color: var(--ax-link); font-weight: 400; font-style: normal; cursor: pointer; }
+.ps-article .ltx_note:focus-visible > .ltx_note_mark { outline: 2px solid var(--ax-link); outline-offset: 1px; border-radius: 2px; }
+.ps-article .ltx_note.ps-note-empty > .ltx_note_mark { color: inherit; cursor: auto; }
+.ps-article .ltx_note.ps-note-open > .ltx_note_mark { display: none; } /* the open text carries the mark itself */
+.ps-article .ltx_note_outer { display: none; }
+.ps-article .ltx_note:focus > .ltx_note_outer,
+.ps-article .ltx_note:focus-within > .ltx_note_outer,
+.ps-article .ltx_note.ps-note-open > .ltx_note_outer {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: min(16em, 100%);
+  margin: .45em 0 .6em;
+  padding: .55em .8em;
+  border-left: 2px solid var(--ax-link);
+  border-radius: 0 .3em .3em 0;
+  background: var(--ax-code);
+  color: var(--ax-text);
+  font-family: var(--ax-serif);
+  font-size: calc(.86 * var(--article-size, 18px)); /* the same wherever the note stands: in text, a caption, a heading */
+  font-weight: 400;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+.ps-article .ltx_note.ps-note-open > .ltx_note_outer { border-left-color: var(--ax-rule); }
+.ps-article .ltx_note_content { display: block; }
+.ps-article .ltx_note_content > .ltx_note_mark { margin-right: .35em; color: var(--ax-muted); }
+.ps-article .ltx_note_content .ltx_p { display: inline; overflow: visible; }
+
+/* --- citations and references --------------------------------------------------------- */
+
+.ps-article .ltx_cite { font-style: normal; }
+.ps-article .ltx_bibliography { margin-top: 2.4em; }
+.ps-article .ltx_biblist { margin: 0; padding: 0; list-style: none; font-size: .86em; line-height: 1.45; }
+.ps-article .ltx_bibitem { margin: 0 0 .75em; padding-left: 1.6em; text-indent: -1.6em; overflow-wrap: anywhere; }
+.ps-article .ltx_bibitem > * { text-indent: 0; }
+.ps-article .ltx_bibitem > .ltx_tag { margin-right: .35em; color: var(--ax-muted); font-weight: 600; }
+.ps-article .ltx_bibblock { display: inline; }
+
+/* --- LaTeXML's scaled boxes (\resizebox, \scalebox) ------------------------------------ */
+
+/* Shown at natural size; arxivhtml.js has already dropped the scaling and the sizes
+   that went with it, the !important is for anything it left. */
+.ps-article .ltx_transformed_outer { display: block; width: auto !important; height: auto !important; max-width: 100%; vertical-align: baseline !important; overflow-x: auto; overflow-y: hidden; }
+.ps-article .ltx_transformed_inner { display: inline-block; width: auto !important; height: auto !important; transform: none !important; }
+.ps-article .ltx_transformed_inner > .ltx_p { overflow: visible; }
+
+/* --- themes ------------------------------------------------------------------------- */
+
+/* Plots are drawn for white paper: in the dark theme they keep a white ground, a little dimmed. */
+:root[data-theme="dark"] .ps-article img { background-color: #fff; filter: brightness(.86); }
+:root[data-theme="dark"] .ps-article svg.ltx_picture { padding: .35em; border-radius: .2em; background-color: #fff; color: #1f1d1a; filter: brightness(.86); }
+:root[data-theme="dark"] .ps-article svg.ltx_picture a[href] { color: #9a4521; }
+/* On sepia paper a white ground takes the colour of the page. */
+:root[data-theme="sepia"] .ps-article img { mix-blend-mode: multiply; }
+
+/* Colours chosen by the paper, kept readable on a dark page: text is lifted, grounds are lowered. */
+@supports (color: oklch(from red max(l, 0.5) c h)) {
+  :root[data-theme="dark"] .ps-article [style*="--ps-fg:"] { color: oklch(from var(--ps-fg) max(l, .74) c h); }
+  :root[data-theme="dark"] .ps-article [style*="--ps-bg:"] { background-color: oklch(from var(--ps-bg) min(l, .34) c h); }
+  :root[data-theme="dark"] .ps-article svg.ltx_picture [style*="--ps-fg:"] { color: var(--ps-fg); }
+  :root[data-theme="dark"] .ps-article svg.ltx_picture [style*="--ps-bg:"] { background-color: var(--ps-bg); }
+}
+
+@media print {
+  .ps-article { max-width: none; padding: 0; overflow: visible; }
+  .ps-article .ltx_note_outer { display: block; }
+}

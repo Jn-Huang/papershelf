@@ -1,0 +1,12 @@
+{
+  "name": "papershelf-tests",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests that drive the Papershelf extension in real Chrome.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^25.18.1"
+  }
+}

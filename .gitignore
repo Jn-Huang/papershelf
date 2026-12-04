@@ -1,0 +1,20 @@
+# Personal, never published
+.local/
+SYNC-SETUP.md
+.firebaserc
+.firebase/
+.env
+.env.*
+*.pem
+*.crx
+*.key
+
+# Dependencies and machine output
+node_modules/
+tests/.out/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

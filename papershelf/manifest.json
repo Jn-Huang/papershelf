@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Papershelf",
+  "version": "0.2.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjeOUjX6ySm1IkvEiAcUGovcq+kN0UIriLAj0oOoqMc9jSjNGOMpdbIpvZ7rHwudS8FbKV0BmP75Fxmk+S5yiTwgotRSg21WY6qUn7pWqNmEoSIxBOnsRViy7hL98JA+mJnJWtTlY0uk42tYmQdLKcoczIlAxwS6cyltz13Fhc9WfLXdrLxG22ympnbtb8GWK2tdzlMuUHwHHQvzdeQfWPmdcEZqpmFs+Cbn85gzVRTxtAToo9C3taVb64htvOvLvW018m0tX/QbMlxedZ+WEdfoYSiCW87UeHQ8EsbuWL0I67urwpqhteDGqaQxXOLbqgAnAXiDPpN2JeM7XlMJoZwIDAQAB",
+  "description": "One-click save for research papers, a local library with folders and tags, a reader with highlights, and sync to your phone through Google Drive.",
+  "minimum_chrome_version": "123",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Save to Papershelf",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "offscreen",
+    "contextMenus",
+    "identity",
+    "power",
+    "nativeMessaging",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Save the current paper"
+    },
+    "open-library": {
+      "suggested_key": {
+        "default": "Alt+L"
+      },
+      "description": "Open the library"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

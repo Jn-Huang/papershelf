@@ -1,0 +1,33 @@
+{
+  "hosting": {
+    "public": "papershelf",
+    "ignore": [
+      "**/.*",
+      "manifest.json",
+      "background.js",
+      "popup/**",
+      "offscreen/**",
+      "library/**",
+      "third_party/pdfjs/build/**",
+      "third_party/pdfjs/web/pdf_viewer.mjs"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+          { "key": "Referrer-Policy", "value": "no-referrer" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" }
+        ]
+      },
+      {
+        "source": "**/*.@(html|js|mjs|css)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}
